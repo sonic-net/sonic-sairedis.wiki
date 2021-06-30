@@ -19,7 +19,45 @@ If syncd needs to support multiple ASICs, or OA that needs to talk to multiple s
 
 ### Multiple switch support (ASIC)
 
-When syncd (actually vendor SAI) supports multiple switch instances, each switch is created using SAI api "create_switch", and to identify each switch uniquely, some unique identifier is needed, to point to exact hardware we want to connect. This is achieved by SAI switch attribute SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO, which is suggested to be a readable char C string, something that SAI vendor can interpret internally and choose which hardware to connect to create_switch. Only 1 switch can be created using SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO value, and this value is treated as a KEY, passing the same value 2nd time when there is existing switch in SAI, should result with SAI error.
+When syncd (actually vendor SAI) supports multiple switch instances, each switch is created using SAI API "create_switch", and to identify each switch uniquely, some unique identifier is needed, to point to exact hardware we want to connect. This is achieved by SAI switch attribute SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO, which is suggested to be a readable char C string, something that SAI vendor can interpret internally and choose which hardware connect while calling create_switch. Only 1 switch can be created using SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO value, and this value is treated as a KEY, passing the same value 2nd time when there is existing switch in SAI, should result with SAI error.
 
 Syncd and orchagent don't know up front how many switches current SAI supports, and what are hardware info values for them (default scenario, this attribute is empty), and those values are needed for metadata validation in both syncd and orchagent.
+
+How many switches are supported should be provided in "switches" key in each context in configuration file.
+
+## context_config.json file structure
+
+Sample context_config.json can be found here: https://github.com/Azure/sonic-sairedis/blob/master/lib/src/context_config.json
+
+Main key in json is **"CONTEXTS"**, which is array of json objects where each object represents separate context (syncd) instance. Each context object have the same keys but different values (with some exceptions).
+
+**Context keys** - All fields are mandatory, there are no default values here.
+
+* **guid** - global unique identification number in entire context configuration file, value must be 0..255, it's encoded in each VID (virtual OID), and it puts limit on how many syncd instances we can be running at the same moment, which is 256
+* **name** - user friendly string name for each syncd instance running in the system, it should ne unique for convenience, currently will be used only in logs to notify for some configuration and errors, to easy locate where we have problem
+* **dbAsic** - location of ASIC database for this particular syncd instance, this string will be passed to DBConnector constructor, and this database will be used to store SAI objects, this database can hold SAI objects from multiple switches from the same syncd instance. **DO NOT USE SAME DATABASE FOR MANY SYNCD INSTANCES**
+* **dbCounters** - location of COUNTERS database for this particular syncd instance, this string will be passed to DBConnector constructor, and this database will be used to store COUNTERS, this database can hold COUNTERS from multiple switches (**NOT TESTED**) from the same syncd instance. **DO NOT USE SAME DATABASE FOR MANY SYNCD INSTANCES**
+* **dbFlex** - location of FLEX_COUNTERS database for this particular syncd instance, this string will be passed to DBConnector constructor, and this database will be used to store FLEX_COUNTERS, this database can hold FLEX_COUNTERS from multiple switches (**NOT TESTED**) from the same syncd instance. **DO NOT USE SAME DATABASE FOR MANY SYNCD INSTANCES**
+* **dbState** - location of STATE database for this particular syncd instance, this string will be passed to DBConnector constructor, and this database will be used to store "warm-shutdown" state flags when syncd will be requested to shutdown. **DO NOT USE SAME DATABASE FOR MANY SYNCD INSTANCES** 
+  * NOTE: currently when syncd is starting, it check swss::WarmStart::checkWarmStart method, which is implemented inside swss-common, and that swss::WarmStart class **have hardcoded STATE_DB** string in initialize method, and this means same database will be used to warm boot scenario, even in multiple syncd case, or if database name will be changed in database_config.json file, **this means multiple syncd is not supported for warm boot because of this, and that scenario will have unpredicted behavior**, this needs to be addressed and fixed on swss-common repo
+* **zmq_enable** - bool flag, which indicates whether this syncd instance should use ZMQ channel for communication with OA, rather than default REDIS server channel, this flag will be deprecated in near future and replaced with "communication_mode" which will be (redis_asyncd, redis_syncd, zmq_sync)
+* **zmq_endpoint** - ZMQ endpoint for main main communication channel, valid only when zmq_enable=true, this channel will be used for general synchronous communication like create/remove/set/get API etc, learn more on ZMQ and channels here: https://zeromq.org/get-started/, **DO NOT USE SAME CHANNEL FOR MANY SYNCD INSTANCES** 
+* **zmq_ntf_endpoint** - ZMQ endpoint for notifications communication channel, valid only when zmq_enable=true, this channel will be used for asynchronous delivery of notifications from syncd to OA, **cannot be equal to "zmq_endpoint"** **DO NOT USE SAME CHANNEL FOR MANY SYNCD INSTANCES** 
+* **switches** - array of json objects, which each one represents single switch instance in current syncd instance 
+All database strings are used internally via swss-common, and are selecting REDIS database based on database_config.json.
+
+ {
+
+            "switches": [
+                {
+                    "index" : 0,
+                    "hwinfo" : ""
+                },
+                {
+                    "index" : 1,
+                    "hwinfo" : "foo"
+                }
+            ]
+        },
+
 
