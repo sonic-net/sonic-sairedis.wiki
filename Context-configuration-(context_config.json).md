@@ -43,21 +43,10 @@ Main key in json is **"CONTEXTS"**, which is array of json objects where each ob
 * **zmq_enable** - bool flag, which indicates whether this syncd instance should use ZMQ channel for communication with OA, rather than default REDIS server channel, this flag will be deprecated in near future and replaced with "communication_mode" which will be (redis_asyncd, redis_syncd, zmq_sync)
 * **zmq_endpoint** - ZMQ endpoint for main main communication channel, valid only when zmq_enable=true, this channel will be used for general synchronous communication like create/remove/set/get API etc, learn more on ZMQ and channels here: https://zeromq.org/get-started/, **DO NOT USE SAME CHANNEL FOR MANY SYNCD INSTANCES** 
 * **zmq_ntf_endpoint** - ZMQ endpoint for notifications communication channel, valid only when zmq_enable=true, this channel will be used for asynchronous delivery of notifications from syncd to OA, **cannot be equal to "zmq_endpoint"** **DO NOT USE SAME CHANNEL FOR MANY SYNCD INSTANCES** 
-* **switches** - array of json objects, which each one represents single switch instance in current syncd instance 
+* **switches** - array of json objects, which each one represents single switch instance in current syncd instance, this must match what vendor SAI supports. **described below**
+
+**Swiches keys** - All fields are mandatory, there are no defaults here.
+* **index** - local unique index number assigned to switch, values are 0..255, which are encoded in VID (virtual OID) and currently limits maximum number of switch/ASICs cunning in single syncd instance to 256, this value must be unique in "switches" array, but it may repeat across multiple CONTEXT instances, used internally by syncd and OA to uniquely identify switch
+* **hwinfo** - locally unique string value that vendor accepts as SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO, this will be used in validation process during create_switch API call, and no other values will be accepted except the ones defined in "switches" array, this string must be the same value that vendor SAI will accept during create_switch call
+
 All database strings are used internally via swss-common, and are selecting REDIS database based on database_config.json.
-
- {
-
-            "switches": [
-                {
-                    "index" : 0,
-                    "hwinfo" : ""
-                },
-                {
-                    "index" : 1,
-                    "hwinfo" : "foo"
-                }
-            ]
-        },
-
-
