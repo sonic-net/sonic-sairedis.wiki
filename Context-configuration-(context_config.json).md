@@ -78,4 +78,4 @@ In multiple syncd scenario there is possibility to mix VIDs from multiple syncd 
 
 ## Errata
 
-**DO NOT USE** - will not stop you with using it, but then you will need to deal with errors yourself
+**DO NOT USE** - will not stop you using it, but then you will need to deal with errors yourself
