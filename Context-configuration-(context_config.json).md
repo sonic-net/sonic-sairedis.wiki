@@ -65,9 +65,9 @@ Since orchagent is able to talk to multiple syncd instances, there is a need to 
 ```
 sai_attribute_t attr
 attr.id = SAI_REDIS_SWITCH_ATTR_CONTEXT;
-attr.value.u64 = GUID from context_config.json
+attr.value.u32 = guid; // matching one of guids from context_config.json
 ```
-After successful creation of the switch, **guid** and switch **index** are encoded into every VID, and internally sairedis is able to make sense of those values and talk to right syncd instance.
+After successful creation of the switch, **guid** and switch **index** are encoded into every VID, and internally sairedis is able to make sense of those values and talk to right syncd instance when that VID is used in any later API call.
 
 In multiple syncd scenario there is possibility to mix VIDs from multiple syncd to single SAI API call, but this scenario is validated by metadata checks, and it will return SAI error and a proper syslog message. 
 
