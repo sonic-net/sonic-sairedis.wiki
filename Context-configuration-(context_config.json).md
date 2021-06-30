@@ -50,3 +50,27 @@ Main key in json is **"CONTEXTS"**, which is array of json objects where each ob
 * **hwinfo** - locally unique string value that vendor accepts as SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO, this will be used in validation process during create_switch API call, and no other values will be accepted except the ones defined in "switches" array, this string must be the same value that vendor SAI will accept during create_switch call
 
 All database strings are used internally via swss-common, and are selecting REDIS database based on database_config.json.
+
+## Syncd and orchagent with context configuration
+
+Orchagent consume context_config.json automatically, currently it's hardcoded to this location:
+```
+sonic-swss/orchagent/saihelper.cpp:#define CONTEXT_CFG_FILE "/usr/share/sonic/hwsku/context_config.json"
+```
+And this value will be passed using SAI_REDIS_KEY_CONTEXT_CONFIG profile key, which should be available via service_method_table passed in sai_api_initialize API.
+
+Syncd will consumer context_config.json by explicitly passing it via command line using "-x --contextConfig" parameter and also explicit context must be selected by syncd from context file, this is done by explicitly passing **guid** via command line using "-g --globalContext" parameter. **DO NOT USE SAME GUID IN MULTIPLE SYNCD INSTANCES**
+
+Since orchagent is able to talk to multiple syncd instances, there is a need to tell OA during create_switch API, on which syncd we want to create_switch. This is done explicitly by passing extra attribute to create_switch:
+```
+sai_attribute_t attr
+attr.id = SAI_REDIS_SWITCH_ATTR_CONTEXT;
+attr.value.u64 = GUID from context_config.json
+```
+After successful creation of the switch, **guid** and switch **index** are encoded into every VID, and internally sairedis is able to make sense of those values and talk to right syncd instance.
+
+In multiple syncd scenario there is possibility to mix VIDs from multiple syncd to single SAI API call, but this scenario is validated by metadata checks, and it will return SAI error and a proper syslog message. 
+
+## Errata
+
+**DO NOT USE** - will not stop you with using it, but then you will need to deal with errors yourself
