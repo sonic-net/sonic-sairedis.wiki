@@ -19,7 +19,7 @@ Multiple OA are not supported, although if you make everything totally separate 
 
 If syncd needs to support multiple switches/ASICs, or OA that needs to talk to multiple syncd, then context configuration is required, and here is where context_config.json is providing that configuration. **Same configuration file needs to be used in current environment (OA + syncd) otherwise unpredicted communication errors can happen**.
 
-### Multiple switch support (ASIC)
+## Multiple switch support (ASIC)
 
 When syncd (actually vendor SAI) supports multiple switch instances, each switch is created using SAI API "create_switch", and to identify each switch uniquely, some unique identifier is needed to point to exact hardware we want to connect. This is achieved by SAI switch attribute SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO, which is suggested to be a readable char C string, something that SAI vendor can interpret internally and choose which hardware connect while calling create_switch. Only 1 switch can be created using SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO value, and this value is treated as a KEY, passing the same value 2nd time when there is existing switch in SAI, should result with SAI error.
 
@@ -75,6 +75,24 @@ This attribute must be last attribute in attribute list passed to create_switch.
 After successful creation of the switch, **guid** and switch **index** (index is deduced based on SAI_SWITCH_ATTR_SWITCH_HARDWARE_INFO) are encoded into every VID, and internally sairedis is able to make sense of those values and talk to right syncd instance when that VID is used in any later API call.
 
 In multiple syncd scenario there is possibility to mix VIDs from multiple syncd to single SAI API call, but this scenario is validated by metadata checks, and it will return SAI error and a proper syslog message. 
+
+## Sync mode vs Async mode
+
+Syncd and OA can communicate in 2 ways: asynchronous and synchronous.
+* **asynchronous mode** - default mode, this means that for every create/remove/set operation there is no feedback (return status) from syncd, and OA assumes that that operation succeeded. This have some benefits and downsides. Benefits are, that those operations can be put into pipeline inside sairedis, and pushed to syncd in single operation, which save a lot of time by not having return. Pipeline is automatically flushed when there is synchronous operations executed like GET API or if there are no operations, then after 1 second timeout. Downside is, that if any of create/remove/set operation fails, syncd will crash, since it produces inconsistent state between OA and syncd, and there is no recovery from that.
+* **synchronous mode** - in this mode OA receives status for every API that is called, and in case of failure it can decide whether error is critical or not, and take proper action based on error code. Downside is that when API is executed, OA is waiting for response, and since it's single threaded, it's doing nothing in that time. This is especially visible in fast-boot scenario, on the same branch when we measure async vs sync mode, the difference can be dramatic like 8-10 seconds slower for sync mode.
+
+Currently there are 3 communication modes between syncd and OA: 
+* **redis_async** - default asynchronous, REDIS server is used as communication proxy, and ASIC database is used for transporting messages
+* **redis_sync** - same as redis_async, but this one is synchronous
+* **zmq_sync** - synchronous mode, but uses ZMQ library to communicate, channel can be ether tcp address or ipc (pipe file on disk) - this mode is currently partially supported, since notifications on OA are directly listened on REDIS database, issue is described here: https://github.com/Azure/sonic-swss/issues/1145
+
+Syncd and OA must run in the same mode to properly working, mode can be set at the start of the process via command line, and cannot be changed dynamically later on.
+
+Syncd communication mode can be enabled using command line "-z --redisCommunicationMode" parameter or deprecated "-s --syncMode".
+Orchagent communication mode can be enabled using command line "-z redis communication mode" parameter, or deprecated "-s enable synchronous mode".
+
+When you have a chance, don't use "-s" parameters as they will be removed in near future.
 
 ## Errata
 
