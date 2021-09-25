@@ -2,7 +2,7 @@
 
 Context configuration describes parameters that can be passed to syncd and orchagent (OA) (internally using sairedis library) in multi-syncd, multi-asic environment. Single context is describing a single syncd instance, but context name is more appropriate, since it's describes environment in which syncd is running and not syncd instance itself.
 
-Sample context_config.json can be found here: https://github.com/Azure/sonic-sairedis/blob/master/lib/src/context_config.json
+Sample context_config.json can be found here: https://github.com/Azure/sonic-sairedis/blob/master/lib/context_config.json
 
 ## Introduction
 
@@ -29,7 +29,7 @@ How many switches are supported should be provided in "switches" key in each con
 
 ## context_config.json file structure
 
-Sample context_config.json can be found here: https://github.com/Azure/sonic-sairedis/blob/master/lib/src/context_config.json
+Sample context_config.json can be found here: https://github.com/Azure/sonic-sairedis/blob/master/lib/context_config.json
 
 Main key in json is **"CONTEXTS"**, which is array of json objects where each object represents separate context (syncd) instance. Each context object have the same keys but different values.
 
